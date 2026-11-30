@@ -17,4 +17,8 @@ jobs:
       - run: npm run typecheck
       - run: npx expo-doctor
       - run: npx expo prebuild --platform android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
       - run: cd android && ./gradlew assembleDebug
