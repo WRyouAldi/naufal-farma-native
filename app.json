@@ -1,1 +1,1 @@
-{"expo":{"name":"Naufal Farma","slug":"naufal-farma-native","version":"0.1.0","orientation":"portrait","scheme":"naufalfarma","userInterfaceStyle":"automatic","newArchEnabled":true,"android":{"package":"com.naufalfarma.pos.native","versionCode":1},"plugins":["expo-router","expo-sqlite"]}}
+{"expo":{"name":"Naufal Farma","slug":"naufal-farma-native","version":"0.1.0","orientation":"portrait","scheme":"naufalfarma","userInterfaceStyle":"automatic","newArchEnabled":true,"android":{"package":"com.wryoualdi.naufalfarma","versionCode":1},"plugins":["expo-router","expo-sqlite"]}}

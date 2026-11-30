@@ -12,10 +12,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - run: npm install
       - run: npx expo install --check
       - run: npm run typecheck
       - run: npx expo-doctor
       - run: npx expo prebuild --platform android
-      - run: cd android && ./gradlew assembleDebug
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Sign release APK with debug keystore for test installs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          start = s.index('release {', s.index('buildTypes {'))
+          insert = start + len('release {')
+          s = s[:insert] + '\n            signingConfig signingConfigs.debug' + s[insert:]
+          p.write_text(s)
+          PY
+      - run: cd android && ./gradlew assembleRelease
+      - name: Report APK size
+        run: ls -lh android/app/build/outputs/apk/release/app-release.apk
+      - name: Upload standalone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: naufal-farma-standalone-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
