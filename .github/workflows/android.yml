@@ -21,13 +21,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: cd android && ./gradlew assembleDebug
+      - name: Sign release APK with debug keystore for test installs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          start = s.index('release {', s.index('buildTypes {'))
+          insert = start + len('release {')
+          s = s[:insert] + '\n            signingConfig signingConfigs.debug' + s[insert:]
+          p.write_text(s)
+          PY
+      - run: cd android && ./gradlew assembleRelease
       - name: Report APK size
-        run: ls -lh android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload debug APK
+        run: ls -lh android/app/build/outputs/apk/release/app-release.apk
+      - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: naufal-farma-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: naufal-farma-standalone-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
