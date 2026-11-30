@@ -1,42 +1,36 @@
-name: Android Foundation CI
+name: React Native CLI Android
 on:
   push:
-    branches: [main]
+    branches: [migration/react-native-cli-no-expo]
   pull_request:
-    branches: [main]
+    branches: [migration/react-native-cli-no-expo]
 jobs:
-  checks:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - run: npx expo install --check
-      - run: npm run typecheck
-      - run: npx expo-doctor
-      - run: npx expo prebuild --platform android
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - name: Sign release APK with debug keystore for test installs
+      - uses: android-actions/setup-android@v3
+      - run: npm install
+      - run: npm run typecheck
+      - name: Generate native Android project
+        run: bash scripts/prepare-android.sh
+      - name: Bundle JavaScript into APK assets
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('android/app/build.gradle')
-          s = p.read_text()
-          start = s.index('release {', s.index('buildTypes {'))
-          insert = start + len('release {')
-          s = s[:insert] + '\n            signingConfig signingConfigs.debug' + s[insert:]
-          p.write_text(s)
-          PY
-      - run: cd android && ./gradlew assembleRelease
+          mkdir -p android/app/src/main/assets
+          npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
+      - name: Build standalone release APK
+        run: cd android && ./gradlew assembleRelease
       - name: Report APK size
         run: ls -lh android/app/build/outputs/apk/release/app-release.apk
-      - name: Upload standalone APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: naufal-farma-standalone-apk
           path: android/app/build/outputs/apk/release/app-release.apk
