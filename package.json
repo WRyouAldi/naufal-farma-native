@@ -23,7 +23,11 @@
     "@react-native-community/cli-platform-android": "^20.0.0",
     "@types/react": "~19.1.10",
     "@types/react-native-sqlite-storage": "^6.0.5",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "@react-native/babel-preset": "0.81.5",
+    "@react-native/metro-config": "0.81.5"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
