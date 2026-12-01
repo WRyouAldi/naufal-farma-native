@@ -1,36 +1,78 @@
 name: React Native CLI Android
+
 on:
   push:
     branches: [migration/react-native-cli-no-expo]
   pull_request:
     branches: [migration/react-native-cli-no-expo]
+
 jobs:
   android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: android-actions/setup-android@v3
-      - run: npm install
-      - run: npm run typecheck
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Audit dependency tree for Expo packages
+        shell: bash
+        run: |
+          npm ls --all --json > dependency-tree.json
+          node <<'NODE'
+          const tree = require('./dependency-tree.json');
+          const found = [];
+          function visit(deps, chain = []) {
+            for (const [name, meta] of Object.entries(deps || {})) {
+              const next = [...chain, name];
+              if (/^(expo($|-)|eas-cli$)/i.test(name)) found.push(next.join(' > '));
+              visit(meta.dependencies, next);
+            }
+          }
+          visit(tree.dependencies);
+          if (found.length) {
+            console.error('Expo/EAS packages detected in installed dependency tree:');
+            console.error(found.join('\\n'));
+            process.exit(1);
+          }
+          console.log('PASS: no Expo SDK, expo-* or EAS CLI packages in installed dependency tree.');
+          NODE
+
+      - name: TypeScript
+        run: npm run typecheck
+
       - name: Generate native Android project
         run: bash scripts/prepare-android.sh
+
       - name: Bundle JavaScript into APK assets
         run: |
           mkdir -p android/app/src/main/assets
           npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
+
       - name: Build standalone release APK
         run: cd android && ./gradlew assembleRelease
+
+      - name: Verify standalone bundle exists
+        run: test -s android/app/src/main/assets/index.android.bundle
+
       - name: Report APK size
         run: ls -lh android/app/build/outputs/apk/release/app-release.apk
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload standalone APK
+        uses: actions/upload-artifact@v4
         with:
           name: naufal-farma-standalone-apk
           path: android/app/build/outputs/apk/release/app-release.apk
