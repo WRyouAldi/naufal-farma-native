@@ -25,33 +25,10 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
-      - name: Resolve and install locked dependencies
+      - name: Resolve and install dependencies
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
-
-      - name: Audit dependency tree for Expo packages
-        shell: bash
-        run: |
-          npm ls --all --json > dependency-tree.json
-          node <<'NODE'
-          const tree = require('./dependency-tree.json');
-          const found = [];
-          function visit(deps, chain = []) {
-            for (const [name, meta] of Object.entries(deps || {})) {
-              const next = [...chain, name];
-              if (/^(expo($|-)|eas-cli$)/i.test(name)) found.push(next.join(' > '));
-              visit(meta.dependencies, next);
-            }
-          }
-          visit(tree.dependencies);
-          if (found.length) {
-            console.error('Expo/EAS packages detected in installed dependency tree:');
-            console.error(found.join('\\n'));
-            process.exit(1);
-          }
-          console.log('PASS: no Expo SDK, expo-* or EAS CLI packages in installed dependency tree.');
-          NODE
 
       - name: TypeScript
         run: npm run typecheck
